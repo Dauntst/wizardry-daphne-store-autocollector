@@ -99,65 +99,63 @@ def main():
 
         print("Login button clicked.")
 
+
         # --------------------------------------------------
         # 3. WAIT FOR FREE REWARD
         # --------------------------------------------------
 
-        print("Waiting for free reward...")
+        print("Waiting for free gem reward...")
 
         reward_locator = (
             By.XPATH,
-            f"//button[@data-sku='{FREE_REWARD_SKU}']"
+            "//button[@data-sku='"
+            + FREE_REWARD_SKU
+            + "' and @data-testid='free-button' "
+            "and @data-button-type='free']"
         )
 
         free_gems_button = wait.until(
             EC.presence_of_element_located(reward_locator)
         )
 
-        # --------------------------------------------------
-        # 4. CHECK IF ALREADY CLAIMED
-        # --------------------------------------------------
-
-        if not free_gems_button.is_enabled():
-
-            print(
-                "Free reward button is disabled. "
-                "The reward was probably already claimed."
-            )
-
-            return
+        print("Free gem reward found!")
 
         # --------------------------------------------------
-        # 5. CLAIM FREE REWARD
+        # 4. CLAIM FREE REWARD
         # --------------------------------------------------
-
-        print("Free reward available!")
 
         free_gems_button = wait.until(
             EC.element_to_be_clickable(reward_locator)
         )
 
+        print("Clicking Get free...")
+
         free_gems_button.click()
 
-        print("Free reward button clicked.")
+        print("Get free button clicked!")
 
-        # Wait for the claim action to be processed
+        # --------------------------------------------------
+        # 5. VERIFY CLAIM
+        # --------------------------------------------------
+
         try:
-            WebDriverWait(driver, 10).until(
-                lambda d: not d.find_element(
-                    *reward_locator
-                ).is_enabled()
+            WebDriverWait(driver, 15).until(
+                EC.staleness_of(free_gems_button)
             )
 
-            print("Reward button is now disabled.")
+            print("Reward button updated after claiming.")
 
         except TimeoutException:
+
             print(
-                "WARNING: Reward button did not become disabled. "
-                "Please verify the claim in the store."
+                "WARNING: Button did not disappear. "
+                "Checking whether a confirmation is required."
             )
 
-        print("Collection process finished.")
+            print("Current button text:", free_gems_button.text)
+
+        print("Reward collection attempt finished.")
+
 
     except Exception as e:
 
