@@ -120,42 +120,59 @@ def main():
 
         print("Free gem reward found!")
 
+       
         # --------------------------------------------------
-        # 4. CLAIM FREE REWARD
+        # 4. CLICK INITIAL GET FREE BUTTON
         # --------------------------------------------------
+
+        print("Clicking initial Get free button...")
 
         free_gems_button = wait.until(
             EC.element_to_be_clickable(reward_locator)
         )
 
-        print("Clicking Get free...")
-
         free_gems_button.click()
 
-        print("Get free button clicked!")
+        print("Initial button clicked. Waiting for confirmation...")
 
         # --------------------------------------------------
-        # 5. VERIFY CLAIM
+        # 5. CLICK CONFIRMATION BUTTON
+        # --------------------------------------------------
+
+        confirmation_locator = (
+            By.XPATH,
+            "//span[@data-testid='get-free']"
+        )
+
+        confirmation_button = wait.until(
+            EC.element_to_be_clickable(confirmation_locator)
+        )
+
+        confirmation_button.click()
+
+        print("Confirmation Get free button clicked!")
+
+        # --------------------------------------------------
+        # 6. VERIFY REDEMPTION
         # --------------------------------------------------
 
         try:
-            WebDriverWait(driver, 15).until(
-                EC.staleness_of(free_gems_button)
+            WebDriverWait(driver, 20).until(
+                EC.invisibility_of_element_located(
+                    confirmation_locator
+                )
             )
 
-            print("Reward button updated after claiming.")
+            print("Confirmation window closed.")
 
         except TimeoutException:
 
             print(
-                "WARNING: Button did not disappear. "
-                "Checking whether a confirmation is required."
+                "WARNING: Confirmation window is still visible. "
+                "Please check the store manually."
             )
 
-            print("Current button text:", free_gems_button.text)
-
         print("Reward collection attempt finished.")
-
 
     except Exception as e:
 
