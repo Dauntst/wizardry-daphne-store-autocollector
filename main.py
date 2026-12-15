@@ -139,41 +139,66 @@ def main():
         # 5. CLICK CONFIRMATION BUTTON
         # --------------------------------------------------
 
+        print("Waiting for confirmation window...")
+
         confirmation_locator = (
             By.XPATH,
-            "//span[@data-testid='get-free']"
+            "//span[@data-testid='get-free' "
+            "and normalize-space()='Get free']"
         )
 
-        confirmation_button = wait.until(
-            EC.element_to_be_clickable(confirmation_locator)
-        )
+        def find_confirmation_button(driver):
+
+            elements = driver.find_elements(
+                *confirmation_locator
+            )
+
+            for element in elements:
+
+                try:
+                    if element.is_displayed():
+
+                        button = element.find_element(
+                            By.XPATH, "./ancestor::button[1]"
+                        )
+
+                        if button.is_displayed() and button.is_enabled():
+                            return button
+
+                except Exception:
+                    continue
+
+            return False
+
+        confirmation_button = WebDriverWait(
+            driver, 20, poll_frequency=0.5
+        ).until(find_confirmation_button)
+
+        print("Confirmation button found!")
+
+        # Re-find the button immediately before clicking
+        confirmation_button = find_confirmation_button(driver)
+
+        if not confirmation_button:
+            raise Exception(
+                "Confirmation button disappeared before clicking."
+            )
 
         confirmation_button.click()
 
-        print("Confirmation Get free button clicked!")
+        print("Confirmation button clicked!")
 
         # --------------------------------------------------
-        # 6. VERIFY REDEMPTION
+        # 6. VERIFY CONFIRMATION WINDOW CLOSED
         # --------------------------------------------------
 
-        try:
-            WebDriverWait(driver, 20).until(
-                EC.invisibility_of_element_located(
-                    confirmation_locator
-                )
-            )
+        WebDriverWait(driver, 20).until(
+            lambda d: not find_confirmation_button(d)
+        )
 
-            print("Confirmation window closed.")
-
-        except TimeoutException:
-
-            print(
-                "WARNING: Confirmation window is still visible. "
-                "Please check the store manually."
-            )
-
+        print("Confirmation window closed.")
         print("Reward collection attempt finished.")
-
+        
     except Exception as e:
 
         print(f"ERROR: {type(e).__name__}: {e}")
