@@ -135,64 +135,82 @@ def main():
 
         print("Initial button clicked. Waiting for confirmation...")
 
+
         # --------------------------------------------------
-        # 5. CLICK CONFIRMATION BUTTON
+        # 5. CLICK THE ACTUAL REDEMPTION BUTTON IN THE MODAL
         # --------------------------------------------------
 
-        print("Waiting for confirmation button...")
+        print("Waiting for reward confirmation modal...")
 
-        confirmation_clicked = WebDriverWait(
-            driver, 20, poll_frequency=0.5
-        ).until(
-            lambda d: d.execute_script("""
-                const spans = Array.from(
-                    document.querySelectorAll(
-                        'span[data-testid="get-free"]'
-                    )
+        def click_modal_reward(driver):
+
+            return driver.execute_script("""
+                const modal = document.querySelector(
+                    '.ui-site-modal-window__body.store-item-modal__body'
                 );
 
-                const buttons = spans
-                    .map(span => span.closest('button'))
-                    .filter(button => {
-                        if (!button || !button.isConnected)
-                            return false;
+                if (!modal) return false;
 
-                        const rect = button.getBoundingClientRect();
-                        const style = window.getComputedStyle(button);
+                const button = modal.querySelector(
+                    'button[data-testid="free-button"]' +
+                    '[data-button-type="free"]' +
+                    '[data-sku="jp.co.drecom.wizardry.daphne.X_gem900010"]'
+                );
 
-                        return (
-                            rect.width > 0 &&
-                            rect.height > 0 &&
-                            style.display !== 'none' &&
-                            style.visibility !== 'hidden' &&
-                            !button.disabled
-                        );
-                    });
+                if (!button || !button.isConnected) return false;
+                if (button.disabled) return false;
 
-                if (buttons.length === 0)
+                const rect = button.getBoundingClientRect();
+
+                if (rect.width === 0 || rect.height === 0)
                     return false;
 
-                // The confirmation dialog is normally
-                // rendered after the original store button.
-                const confirmationButton =
-                    buttons[buttons.length - 1];
-
-                confirmationButton.click();
+                button.click();
 
                 return true;
             """)
-        )
 
-        if confirmation_clicked:
-            print("Confirmation button clicked successfully!")
+        WebDriverWait(
+            driver, 20, poll_frequency=0.5
+        ).until(click_modal_reward)
 
-        print("Waiting for redemption to process...")
+        print("Actual modal redemption button clicked!")
+
+        # --------------------------------------------------
+        # 6. WAIT FOR STORE RESPONSE
+        # --------------------------------------------------
+
+        print("Waiting for redemption response...")
 
         import time
         time.sleep(5)
 
-        print("Redemption request submitted.")
-        print("Please verify the reward in your account.")
+        modal_status = driver.execute_script("""
+            const modal = document.querySelector(
+                '.store-item-modal__body'
+            );
+
+            if (!modal) return 'Modal closed';
+
+            const button = modal.querySelector(
+                'button[data-testid="free-button"]'
+            );
+
+            const available = modal.querySelector(
+                '[data-testid="store-item-modal-available"]'
+            );
+
+            return JSON.stringify({
+                buttonText: button ? button.innerText : 'No button',
+                buttonDisabled: button ? button.disabled : null,
+                availability: available ? available.innerText : 'Unknown'
+            });
+        """)
+
+        print("Store response:", modal_status)
+
+        print("Redemption attempt completed.")
+        print("Please verify that the gems were credited.")
         
     except Exception as e:
 
