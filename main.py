@@ -139,65 +139,60 @@ def main():
         # 5. CLICK CONFIRMATION BUTTON
         # --------------------------------------------------
 
-        print("Waiting for confirmation window...")
+        print("Waiting for confirmation button...")
 
-        confirmation_locator = (
-            By.XPATH,
-            "//span[@data-testid='get-free' "
-            "and normalize-space()='Get free']"
-        )
-
-        def find_confirmation_button(driver):
-
-            elements = driver.find_elements(
-                *confirmation_locator
-            )
-
-            for element in elements:
-
-                try:
-                    if element.is_displayed():
-
-                        button = element.find_element(
-                            By.XPATH, "./ancestor::button[1]"
-                        )
-
-                        if button.is_displayed() and button.is_enabled():
-                            return button
-
-                except Exception:
-                    continue
-
-            return False
-
-        confirmation_button = WebDriverWait(
+        confirmation_clicked = WebDriverWait(
             driver, 20, poll_frequency=0.5
-        ).until(find_confirmation_button)
+        ).until(
+            lambda d: d.execute_script("""
+                const spans = Array.from(
+                    document.querySelectorAll(
+                        'span[data-testid="get-free"]'
+                    )
+                );
 
-        print("Confirmation button found!")
+                const buttons = spans
+                    .map(span => span.closest('button'))
+                    .filter(button => {
+                        if (!button || !button.isConnected)
+                            return false;
 
-        # Re-find the button immediately before clicking
-        confirmation_button = find_confirmation_button(driver)
+                        const rect = button.getBoundingClientRect();
+                        const style = window.getComputedStyle(button);
 
-        if not confirmation_button:
-            raise Exception(
-                "Confirmation button disappeared before clicking."
-            )
+                        return (
+                            rect.width > 0 &&
+                            rect.height > 0 &&
+                            style.display !== 'none' &&
+                            style.visibility !== 'hidden' &&
+                            !button.disabled
+                        );
+                    });
 
-        confirmation_button.click()
+                if (buttons.length === 0)
+                    return false;
 
-        print("Confirmation button clicked!")
+                // The confirmation dialog is normally
+                // rendered after the original store button.
+                const confirmationButton =
+                    buttons[buttons.length - 1];
 
-        # --------------------------------------------------
-        # 6. VERIFY CONFIRMATION WINDOW CLOSED
-        # --------------------------------------------------
+                confirmationButton.click();
 
-        WebDriverWait(driver, 20).until(
-            lambda d: not find_confirmation_button(d)
+                return true;
+            """)
         )
 
-        print("Confirmation window closed.")
-        print("Reward collection attempt finished.")
+        if confirmation_clicked:
+            print("Confirmation button clicked successfully!")
+
+        print("Waiting for redemption to process...")
+
+        import time
+        time.sleep(5)
+
+        print("Redemption request submitted.")
+        print("Please verify the reward in your account.")
         
     except Exception as e:
 
